@@ -1,11 +1,11 @@
-// Brand palette (approximation of HAECO's navy / blue identity).
-// Replace with the official HEX codes from the brand guideline when available.
+// Brand palette sampled from the HAECO Career Launch Pad poster (teal identity).
 export const BRAND = {
-  navyDeep: "#000F2E",
-  navy: "#00205B",
-  blue: "#0057B8",
-  cyan: "#00A9E0",
-  ice: "#DCEBFA",
+  navyDeep: "#00252A", // deep teal (shadows / backgrounds)
+  navy: "#00606B", // primary teal
+  blue: "#008C99", // mid teal
+  cyan: "#01BFC8", // accent turquoise
+  ice: "#DCFCFC",
+  coral: "#FF7A59",
   white: "#FFFFFF",
 };
 
@@ -23,7 +23,7 @@ export type ClipSpec = {
 };
 
 export const INTRO_DUR = 180;
-export const OUTRO_DUR = 96;
+export const OUTRO_DUR = 195;
 
 export const CLIPS: ClipSpec[] = [
   { src: "clips/c1.mp4", from: 15, dur: 150 },
@@ -47,4 +47,16 @@ export const TRANSITIONS: TransitionKind[] = [
   "push",
   "panel",
   "zoom",
+];
+
+// On-screen text per clip (same order as CLIPS). `section` shows a chapter chip.
+export const CAPTIONS: { section?: string; text: string }[] = [
+  { section: "01 · KHÔNG GIAN", text: "Hangar đạt chuẩn LEED Platinum" },
+  { text: "Hangar bảo dưỡng tàu bay" },
+  { section: "02 · HOẠT ĐỘNG THƯỜNG NGÀY", text: "Giao ban an toàn đầu ca" },
+  { text: "Kiểm tra theo quy trình chuẩn" },
+  { text: "An toàn · Chính xác · Tuân thủ" },
+  { section: "03 · MÔI TRƯỜNG LÀM VIỆC", text: "Tinh thần đồng đội" },
+  { text: "Đào tạo & kèm cặp" },
+  { text: "Sẵn sàng cho mỗi chuyến bay" },
 ];

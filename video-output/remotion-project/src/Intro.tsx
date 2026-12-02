@@ -100,7 +100,7 @@ export const Intro: React.FC<IntroProps> = ({ line1, line2, tagline }) => {
   return (
     <AbsoluteFill
       style={{
-        background: `radial-gradient(ellipse 80% 70% at 50% 40%, ${BRAND.navy} 0%, ${BRAND.navyDeep} 70%, #000613 100%)`,
+        background: `radial-gradient(ellipse 80% 70% at 50% 40%, ${BRAND.navy} 0%, ${BRAND.navyDeep} 70%, #001A1E 100%)`,
         overflow: "hidden",
       }}
     >

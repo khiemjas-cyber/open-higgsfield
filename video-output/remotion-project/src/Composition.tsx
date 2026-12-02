@@ -10,9 +10,9 @@ import {
   staticFile,
   useCurrentFrame,
 } from "remotion";
-import { BRAND, CLIPS, FONT, FPS, INTRO_DUR, OUTRO_DUR, T, TRANSITIONS, TransitionKind } from "./brand";
+import { BRAND, CAPTIONS, CLIPS, FPS, INTRO_DUR, OUTRO_DUR, T, TRANSITIONS, TransitionKind } from "./brand";
 import { Intro, IntroProps } from "./Intro";
-import { Text3D } from "./Text3D";
+import { LowerThird, OutroCTA } from "./Overlays";
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const ease = Easing.inOut(Easing.cubic);
@@ -101,7 +101,7 @@ const ClipScene: React.FC<{ clipIdx: number; dur: number }> = ({ clipIdx, dur })
         }}
       />
       <AbsoluteFill
-        style={{ background: "radial-gradient(ellipse 75% 70% at 50% 50%, transparent 60%, rgba(0,10,30,0.45) 100%)" }}
+        style={{ background: "radial-gradient(ellipse 75% 70% at 50% 50%, transparent 60%, rgba(0,25,30,0.45) 100%)" }}
       />
     </AbsoluteFill>
   );
@@ -154,46 +154,7 @@ const ZoomFlash: React.FC = () => {
   );
 };
 
-const Outro: React.FC<{ title: string; sub: string }> = ({ title, sub }) => {
-  const frame = useCurrentFrame();
-  const sIn = interpolate(frame, [46, 66], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
-  const rotY = interpolate(frame, [0, OUTRO_DUR], [12, -6]);
-  const fadeOut = interpolate(frame, [OUTRO_DUR - 14, OUTRO_DUR], [1, 0], clamp);
-  return (
-    <AbsoluteFill
-      style={{
-        background: `radial-gradient(ellipse 80% 70% at 50% 45%, ${BRAND.navy}, ${BRAND.navyDeep} 75%)`,
-        justifyContent: "center",
-        alignItems: "center",
-        opacity: fadeOut,
-      }}
-    >
-      <div style={{ perspective: 1400 }}>
-        <div style={{ transformStyle: "preserve-3d", transform: `rotateX(8deg) rotateY(${rotY}deg)` }}>
-          <Text3D text={title} fontSize={110} delay={2} stagger={1} depth={22} step={2} />
-        </div>
-      </div>
-      <div
-        style={{
-          marginTop: 40,
-          fontFamily: FONT,
-          fontSize: 36,
-          fontWeight: 500,
-          letterSpacing: "0.14em",
-          color: BRAND.ice,
-          textTransform: "uppercase",
-          opacity: sIn,
-          transform: `translateY(${(1 - sIn) * 20}px)`,
-        }}
-      >
-        {sub}
-      </div>
-      <div style={{ marginTop: 24, height: 3, width: 260 * sIn, background: BRAND.cyan }} />
-    </AbsoluteFill>
-  );
-};
-
-type MainProps = IntroProps & { outroTitle: string; outroSub: string; sfxVolume: number };
+type MainProps = IntroProps & { outroKicker: string; outroCta: string; outroSub: string; sfxVolume: number };
 
 export const Main: React.FC<MainProps> = (props) => {
   const whooshes = ["whoosh1.wav", "whoosh2.wav", "whoosh3.wav"];
@@ -204,10 +165,31 @@ export const Main: React.FC<MainProps> = (props) => {
           <SegmentWrap seg={seg} idx={idx}>
             {seg.kind === "intro" && <Intro line1={props.line1} line2={props.line2} tagline={props.tagline} />}
             {seg.kind === "clip" && <ClipScene clipIdx={seg.clipIdx!} dur={seg.dur} />}
-            {seg.kind === "outro" && <Outro title={props.outroTitle} sub={props.outroSub} />}
+            {seg.kind === "outro" && (
+              <OutroCTA kicker={props.outroKicker} cta={props.outroCta} sub={props.outroSub} dur={seg.dur} />
+            )}
           </SegmentWrap>
         </Sequence>
       ))}
+
+      {/* lower-third captions (start after the incoming transition, end before the outgoing one) */}
+      {segs
+        .filter((s) => s.kind === "clip")
+        .map((seg) => {
+          const c = CAPTIONS[seg.clipIdx!];
+          const from = seg.start + T + 4;
+          const dur = seg.dur - 2 * T - 8;
+          return (
+            <React.Fragment key={`c${seg.clipIdx}`}>
+              <Sequence from={from} durationInFrames={dur}>
+                <LowerThird section={c.section} text={c.text} dur={dur} />
+              </Sequence>
+              <Sequence from={from} durationInFrames={20}>
+                <Audio src={staticFile("sfx/swish.wav")} volume={props.sfxVolume * 0.35} />
+              </Sequence>
+            </React.Fragment>
+          );
+        })}
 
       {/* transition overlays + whoosh SFX at every boundary */}
       {segs.slice(1).map((seg, i) => {
@@ -236,8 +218,11 @@ export const Main: React.FC<MainProps> = (props) => {
         <Audio src={staticFile("sfx/swish.wav")} volume={props.sfxVolume * 0.6} />
       </Sequence>
       {/* outro impact */}
-      <Sequence from={segs[segs.length - 1].start + 8} durationInFrames={70}>
+      <Sequence from={segs[segs.length - 1].start + 26} durationInFrames={70}>
         <Audio src={staticFile("sfx/impact.wav")} volume={props.sfxVolume * 0.7} />
+      </Sequence>
+      <Sequence from={segs[segs.length - 1].start + 16} durationInFrames={20}>
+        <Audio src={staticFile("sfx/swish.wav")} volume={props.sfxVolume * 0.6} />
       </Sequence>
     </AbsoluteFill>
   );
@@ -257,8 +242,9 @@ export const MyComposition = () => {
           line1: "KỸ THUẬT",
           line2: "HÀNG KHÔNG",
           tagline: "Không gian · Hoạt động · Môi trường làm việc",
-          outroTitle: "KỸ THUẬT HÀNG KHÔNG",
-          outroSub: "Cùng nhau vươn xa",
+          outroKicker: "HAECO CAREER LAUNCH PAD",
+          outroCta: "ỨNG TUYỂN NGAY",
+          outroSub: "Quét mã QR để ứng tuyển",
           sfxVolume: 0.9,
         }}
       />
