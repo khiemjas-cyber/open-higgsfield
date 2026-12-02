@@ -1,0 +1,4 @@
+*.mp4
+*_sfx-stem.wav
+remotion-project/node_modules/
+remotion-project/public/clips/
