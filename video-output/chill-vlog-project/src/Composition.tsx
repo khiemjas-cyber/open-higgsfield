@@ -9,135 +9,68 @@ import {
   staticFile,
   useCurrentFrame,
 } from "remotion";
-import { CHAPTERS, CUTS, END, FPS, INTRO, STICKERS, VLOG } from "./theme";
-import { Intro, IntroProps, PAGE_END } from "./Intro";
+import { CHAPTERS, END, FPS, INTRO, STICKERS, VLOG } from "./theme";
+import { Intro, IntroProps } from "./Intro";
 import { Chapter, EndCard, Sticker, TowerOutro } from "./Overlays";
 
 const sec = (s: number) => Math.round(s * FPS);
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
-/** Vlog footage with beat-punch zooms + flash at every cut. */
-const VlogFootage: React.FC = () => {
+const XF = 15; // crossfade intro -> vlog (frames)
+
+const VlogFootage: React.FC = () => (
+  <AbsoluteFill style={{ background: "#000" }}>
+    <OffthreadVideo src={staticFile("vlog.mp4")} muted />
+    <AbsoluteFill style={{ background: "radial-gradient(ellipse 80% 75% at 50% 50%, transparent 62%, rgba(10,0,25,0.45) 100%)" }} />
+  </AbsoluteFill>
+);
+
+const IntroFade: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const frame = useCurrentFrame();
-  let punch = 0;
-  let flash = 0;
-  for (const c of CUTS) {
-    const d = frame - sec(c);
-    if (d >= 0 && d < 12) {
-      punch = Math.max(punch, Math.exp(-d / 3.5));
-      flash = Math.max(flash, d < 3 ? 0.18 * (1 - d / 3) : 0);
-    }
-  }
-  // gentle fade-in from the intro's white flash
-  const inFlash = interpolate(frame, [0, 10], [1, 0], clamp);
-  return (
-    <AbsoluteFill style={{ background: "#000" }}>
-      <AbsoluteFill style={{ transform: `scale(${1 + punch * 0.06})` }}>
-        <OffthreadVideo src={staticFile("vlog.mp4")} muted />
-      </AbsoluteFill>
-      <AbsoluteFill style={{ background: "radial-gradient(ellipse 80% 75% at 50% 50%, transparent 62%, rgba(10,0,25,0.45) 100%)" }} />
-      <AbsoluteFill style={{ background: "#fff", opacity: Math.max(flash, inFlash) }} />
-    </AbsoluteFill>
-  );
+  const op = interpolate(frame, [INTRO - XF, INTRO], [1, 0], clamp);
+  return <AbsoluteFill style={{ opacity: op }}>{children}</AbsoluteFill>;
 };
 
-type Props = IntroProps & { outro1: string; outro2: string; endBig: string; endSmall: string; sfx: number };
+type Props = IntroProps & { outro1: string; outro2: string; endBig: string; endSmall: string };
 
 export const Main: React.FC<Props> = (p) => {
   const towerStart = sec(86.4);
+  const endStart = sec(91.3);
+  const vlogStart = INTRO - XF;
   return (
     <AbsoluteFill style={{ background: "#000" }}>
-      {/* INTRO */}
-      <Sequence durationInFrames={INTRO}>
-        <Intro typed={p.typed} kicker={p.kicker} big={p.big} sub={p.sub} dur={INTRO} />
-      </Sequence>
-
-      {/* VLOG + overlays */}
-      <Sequence from={INTRO} durationInFrames={VLOG}>
+      {/* VLOG + overlays (original audio only) */}
+      <Sequence from={vlogStart} durationInFrames={VLOG}>
         <VlogFootage />
-        <Audio src={staticFile("vlog.wav")} />
+        <Audio src={staticFile("vlog.wav")} volume={(f) => interpolate(f, [0, XF], [0, 1], clamp)} />
         {STICKERS.map((s, i) => (
-          <React.Fragment key={i}>
-            <Sequence from={sec(s.t)} durationInFrames={sec(s.d)}>
-              <Sticker s={s} dur={sec(s.d)} seed={i} />
-            </Sequence>
-            <Sequence from={sec(s.t)} durationInFrames={10}>
-              <Audio src={staticFile("sfx/pop.wav")} volume={0.45 * p.sfx} />
-            </Sequence>
-          </React.Fragment>
+          <Sequence key={i} from={sec(s.t)} durationInFrames={sec(s.d)}>
+            <Sticker s={s} dur={sec(s.d)} seed={i} />
+          </Sequence>
         ))}
         {CHAPTERS.map((c, i) => (
-          <React.Fragment key={`ch${i}`}>
-            <Sequence from={sec(c.t)} durationInFrames={sec(c.d)}>
-              <Chapter title={c.title} sub={c.sub} dur={sec(c.d)} />
-            </Sequence>
-            <Sequence from={sec(c.t) - 8} durationInFrames={30}>
-              <Audio src={staticFile(`sfx/whoosh${(i % 3) + 1}.wav`)} volume={0.7 * p.sfx} />
-            </Sequence>
-            <Sequence from={sec(c.t) + 14} durationInFrames={60}>
-              <Audio src={staticFile("sfx/impact.wav")} volume={0.35 * p.sfx} />
-            </Sequence>
-          </React.Fragment>
+          <Sequence key={`ch${i}`} from={sec(c.t)} durationInFrames={sec(c.d)}>
+            <Chapter title={c.title} sub={c.sub} dur={sec(c.d)} />
+          </Sequence>
         ))}
-        <Sequence from={towerStart} durationInFrames={VLOG - towerStart}>
-          <TowerOutro l1={p.outro1} l2={p.outro2} dur={VLOG - towerStart} />
+        <Sequence from={towerStart} durationInFrames={endStart - towerStart}>
+          <TowerOutro l1={p.outro1} l2={p.outro2} dur={endStart - towerStart} />
         </Sequence>
-        <Sequence from={towerStart - 6} durationInFrames={30}>
-          <Audio src={staticFile("sfx/whoosh2.wav")} volume={0.6 * p.sfx} />
-        </Sequence>
-        <Sequence from={towerStart + 48 - 4} durationInFrames={30}>
-          <Audio src={staticFile("sfx/whoosh3.wav")} volume={0.6 * p.sfx} />
+        <Sequence from={endStart} durationInFrames={VLOG - endStart}>
+          <EndCard big={p.endBig} small={p.endSmall} dur={VLOG - endStart} />
         </Sequence>
       </Sequence>
 
-      {/* END CARD */}
-      <Sequence from={INTRO + VLOG} durationInFrames={END}>
-        <EndCard big={p.endBig} small={p.endSmall} dur={END} />
-      </Sequence>
-      <Sequence from={INTRO + VLOG + 14} durationInFrames={60}>
-        <Audio src={staticFile("sfx/impact.wav")} volume={0.6 * p.sfx} />
-      </Sequence>
-      <Sequence from={INTRO + VLOG + 30} durationInFrames={10}>
-        <Audio src={staticFile("sfx/pop.wav")} volume={0.5 * p.sfx} />
-      </Sequence>
-
-      {/* INTRO SOUND DESIGN */}
-      <Sequence durationInFrames={INTRO + 10}>
+      {/* INTRO on top, fades into the vlog. Audio: original music from the towers scene. */}
+      <Sequence durationInFrames={INTRO}>
+        <IntroFade>
+          <Intro typed={p.typed} kicker={p.kicker} big={p.big} sub={p.sub} dur={INTRO} />
+        </IntroFade>
         <Audio
-          src={staticFile("sfx/pad.wav")}
-          volume={(f) => interpolate(f, [0, 20, 200, 245], [0, 0.55, 0.55, 0], clamp) * p.sfx}
+          src={staticFile("vlog.wav")}
+          trimBefore={sec(86.2)}
+          volume={(f) => interpolate(f, [0, 20, INTRO - XF, INTRO], [0, 0.9, 0.9, 0], clamp)}
         />
-      </Sequence>
-      {[0, 15, 30, 45, 60].map((f) => (
-        <Sequence key={`tk${f}`} from={f} durationInFrames={6}>
-          <Audio src={staticFile("sfx/tick.wav")} volume={0.5 * p.sfx} />
-        </Sequence>
-      ))}
-      {Array.from({ length: 14 }).map((_, i) => (
-        <Sequence key={`k${i}`} from={Math.round(12 + i * 3.6)} durationInFrames={4}>
-          <Audio src={staticFile("sfx/key.wav")} volume={0.45 * p.sfx} />
-        </Sequence>
-      ))}
-      <Sequence from={PAGE_END - 22} durationInFrames={30}>
-        <Audio src={staticFile("sfx/whoosh1.wav")} volume={0.9 * p.sfx} />
-      </Sequence>
-      <Sequence from={74 + 4} durationInFrames={10}>
-        <Audio src={staticFile("sfx/pop.wav")} volume={0.6 * p.sfx} />
-      </Sequence>
-      <Sequence from={74 + 28} durationInFrames={70}>
-        <Audio src={staticFile("sfx/impact.wav")} volume={1.0 * p.sfx} />
-      </Sequence>
-      <Sequence from={74 + 52} durationInFrames={10}>
-        <Audio src={staticFile("sfx/pop.wav")} volume={0.6 * p.sfx} />
-      </Sequence>
-      <Sequence from={INTRO - 90} durationInFrames={90}>
-        <Audio src={staticFile("sfx/riser3.wav")} volume={0.55 * p.sfx} />
-      </Sequence>
-      <Sequence from={INTRO - 10} durationInFrames={30}>
-        <Audio src={staticFile("sfx/whoosh3.wav")} volume={0.8 * p.sfx} />
-      </Sequence>
-      <Sequence from={INTRO} durationInFrames={60}>
-        <Audio src={staticFile("sfx/impact.wav")} volume={0.7 * p.sfx} />
       </Sequence>
     </AbsoluteFill>
   );
@@ -147,7 +80,7 @@ export const MyComposition = () => (
   <Composition
     id="ChillVlog"
     component={Main}
-    durationInFrames={INTRO + VLOG + END}
+    durationInFrames={INTRO - XF + VLOG + END}
     fps={FPS}
     width={1920}
     height={1080}
@@ -160,7 +93,6 @@ export const MyComposition = () => (
       outro2: "CHƠI HẾT SỨC",
       endBig: "HẸN GẶP BẠN",
       endSmall: "ở Hạ Môn nhé! ✈️",
-      sfx: 1,
     }}
   />
 );

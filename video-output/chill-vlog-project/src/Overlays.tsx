@@ -5,16 +5,12 @@ import { Text3D } from "./Text3D";
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
-/** Pop-in sticker label with a 3D wobble. */
+/** Calm caption: soft fade + short slide, no bouncing or wobble. */
 export const Sticker: React.FC<{ s: StickerSpec; dur: number; seed: number }> = ({ s, dur, seed }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const pin = spring({ frame, fps, config: { damping: 9, stiffness: 160 } });
-  const pout = interpolate(frame, [dur - 8, dur], [1, 0], { ...clamp, easing: Easing.in(Easing.back(2)) });
-  const sc = pin * pout;
-  const baseRot = seed % 2 === 0 ? -4 : 3;
-  const wobY = Math.sin(frame / 9 + seed) * 10;
-  const wobX = Math.cos(frame / 11 + seed) * 6;
+  const op = interpolate(frame, [0, 14, dur - 14, dur], [0, 1, 1, 0], clamp);
+  const slide = interpolate(frame, [0, 18], [24, 0], { ...clamp, easing: Easing.out(Easing.cubic) });
+  const baseRot = seed % 2 === 0 ? -2 : 2;
   const pos: React.CSSProperties =
     s.pos === "tl"
       ? { top: 90, left: 90 }
@@ -24,15 +20,8 @@ export const Sticker: React.FC<{ s: StickerSpec; dur: number; seed: number }> = 
           ? { bottom: 110, left: 90 }
           : { bottom: 110, right: 90 };
   return (
-    <AbsoluteFill style={{ perspective: 900 }}>
-      <div
-        style={{
-          position: "absolute",
-          ...pos,
-          transformStyle: "preserve-3d",
-          transform: `scale(${sc}) rotate(${baseRot + (1 - pin) * 25}deg) rotateY(${wobY}deg) rotateX(${wobX}deg)`,
-        }}
-      >
+    <AbsoluteFill>
+      <div style={{ position: "absolute", ...pos, opacity: op, transform: `translateY(${slide}px) rotate(${baseRot}deg)` }}>
         <div
           style={{
             fontFamily: `${FONT}, 'Noto Color Emoji'`,
@@ -43,7 +32,7 @@ export const Sticker: React.FC<{ s: StickerSpec; dur: number; seed: number }> = 
             padding: "14px 34px 16px",
             borderRadius: 20,
             border: "6px solid #fff",
-            boxShadow: `10px 10px 0 ${C.deep}, 0 0 40px ${s.bg}99`,
+            boxShadow: `10px 10px 0 ${C.deep}`,
             whiteSpace: "nowrap",
           }}
         >
@@ -67,7 +56,7 @@ export const Chapter: React.FC<{ title: string; sub: string; dur: number }> = ({
   const { fps } = useVideoConfig();
   const dim = interpolate(frame, [0, 8, dur - 10, dur], [0, 0.45, 0.45, 0], clamp);
   const pin = spring({ frame: frame - 2, fps, config: { damping: 8, stiffness: 120 } });
-  const bounce = Math.abs(Math.sin(frame / 7)) * 14 * (frame < 40 ? 1 : 0.3);
+  const bounce = 0;
   const subS = spring({ frame: frame - 22, fps, config: { damping: 11 } });
   const out = interpolate(frame, [dur - 14, dur], [0, 1], { ...clamp, easing: Easing.in(Easing.cubic) });
   const rotY = interpolate(frame, [0, dur], [-18, 10]);
@@ -157,12 +146,12 @@ export const EndCard: React.FC<{ big: string; small: string; dur: number }> = ({
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const s = spring({ frame: frame - 30, fps, config: { damping: 10 } });
-  const fade = interpolate(frame, [0, 10, dur - 12, dur], [0, 1, 1, 0], clamp);
+  const fade = interpolate(frame, [0, 18, dur - 14, dur], [0, 1, 1, 0], clamp);
   const rotY = interpolate(frame, [0, dur], [-12, 8]);
   return (
     <AbsoluteFill
       style={{
-        background: `radial-gradient(ellipse 70% 70% at 50% 50%, #3A0F6B, ${C.deep} 75%)`,
+        background: `radial-gradient(ellipse 70% 70% at 50% 50%, #3A0F6BCC, ${C.deep}EE 75%)`,
         justifyContent: "center",
         alignItems: "center",
         opacity: fade,

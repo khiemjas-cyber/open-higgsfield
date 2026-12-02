@@ -47,7 +47,7 @@ const Clock: React.FC = () => {
 const Notebook: React.FC<{ typed: string }> = ({ typed }) => {
   const frame = useCurrentFrame();
   const chars = Math.floor(interpolate(frame, [12, 62], [0, typed.length], clamp));
-  const cursorOn = Math.floor(frame / 8) % 2 === 0;
+  const cursorOn = true;
   const zoom = interpolate(frame, [0, 90], [1, 1.06]);
   return (
     <AbsoluteFill
@@ -88,22 +88,11 @@ const Notebook: React.FC<{ typed: string }> = ({ typed }) => {
 };
 
 /* ---------- Phase C: neon party background ---------- */
-const SNIPPETS = [11.5, 2.9, 23.3, 6.2, 29.6, 71.5, 9.0, 88.0]; // seconds in the vlog
-
-const FootageMontage: React.FC = () => {
-  const len = 20; // ~1 beat at 88 BPM
-  return (
-    <AbsoluteFill>
-      {SNIPPETS.map((s, i) => (
-        <Sequence key={i} from={i * len} durationInFrames={len}>
-          <AbsoluteFill style={{ transform: "scale(1.15)", filter: "blur(7px) saturate(1.4) brightness(0.55)" }}>
-            <OffthreadVideo src={staticFile("vlog.mp4")} trimBefore={Math.round(s * 30)} muted />
-          </AbsoluteFill>
-        </Sequence>
-      ))}
-    </AbsoluteFill>
-  );
-};
+const FootageMontage: React.FC = () => (
+  <AbsoluteFill style={{ transform: "scale(1.15)", filter: "blur(7px) saturate(1.3) brightness(0.55)" }}>
+    <OffthreadVideo src={staticFile("vlog.mp4")} trimBefore={Math.round(86.2 * 30)} muted />
+  </AbsoluteFill>
+);
 
 const Shapes: React.FC = () => {
   const frame = useCurrentFrame();
@@ -120,14 +109,14 @@ const Shapes: React.FC = () => {
     <AbsoluteFill>
       {items.map((it, i) => {
         const pop = spring({ frame: frame - 6 - i * 3, fps: 30, config: { damping: 10 } });
-        const bob = Math.sin((frame + i * 20) / 14) * 14;
+        const bob = Math.sin((frame + i * 20) / 24) * 8;
         const style: React.CSSProperties = {
           position: "absolute",
           left: `${it.x}%`,
           top: `${it.y}%`,
           width: it.s,
           height: it.s,
-          transform: `translate(-50%, calc(-50% + ${bob}px)) scale(${pop}) rotate(${frame * it.sp * 3}deg)`,
+          transform: `translate(-50%, calc(-50% + ${bob}px)) scale(${pop}) rotate(${frame * it.sp}deg)`,
           filter: `drop-shadow(0 0 16px ${it.c})`,
         };
         if (it.k === "ring") return <div key={i} style={{ ...style, borderRadius: "50%", border: `10px solid ${it.c}` }} />;
@@ -148,14 +137,14 @@ const NeonStage: React.FC<{ kicker: string; big: string; sub: string; dur: numbe
   const k = spring({ frame: frame - 4, fps, config: { damping: 12 } });
   const subS = spring({ frame: frame - 52, fps, config: { damping: 9, stiffness: 140 } });
   // camera shake on impact
-  const shake = interpolate(frame, [26, 30, 40], [0, 1, 0], clamp);
+  const shake = 0;
   const sx = Math.sin(frame * 2.3) * 14 * shake;
   const sy = Math.cos(frame * 3.1) * 10 * shake;
   const rotY = interpolate(frame, [0, 90], [-26, -8], { ...clamp, easing: Easing.out(Easing.cubic) }) + Math.sin(frame / 20) * 3;
   const rotX = interpolate(frame, [0, 90], [16, 6], { ...clamp, easing: Easing.out(Easing.cubic) });
   // push through at the end
   const exit = interpolate(frame, [dur - 24, dur], [0, 1], { ...clamp, easing: Easing.in(Easing.cubic) });
-  const camZ = exit * 1100;
+  const camZ = exit * 500;
 
   return (
     <AbsoluteFill style={{ background: C.deep, overflow: "hidden" }}>
@@ -222,8 +211,7 @@ const NeonStage: React.FC<{ kicker: string; big: string; sub: string; dur: numbe
         </AbsoluteFill>
       </AbsoluteFill>
 
-      <AbsoluteFill style={{ background: "#fff", opacity: interpolate(frame, [26, 28, 36], [0, 0.5, 0], clamp) }} />
-      <AbsoluteFill style={{ background: "#fff", opacity: exit }} />
+
     </AbsoluteFill>
   );
 };
