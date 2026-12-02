@@ -27,7 +27,6 @@ export const STICKERS: StickerSpec[] = [
   { t: 16.8, d: 7.4, text: "Phố lên đèn", bg: C.cyan, pos: "bl" },
   { t: 24.7, d: 7.6, text: "Hoàng hôn Hạ Môn", bg: C.yellow, pos: "bl" },
   { t: 41.0, d: 5.0, text: "Chill nhẹ nhàng thôi", bg: C.cyan, pos: "bl" },
-  { t: 49.6, d: 6.0, text: "Vừa đi vừa “chém gió”", bg: C.yellow, pos: "tl" },
   { t: 66.1, d: 4.2, text: "Thử thách: xiên mực!", bg: C.pink, fg: "#fff", pos: "tl" },
   { t: 70.6, d: 5.5, text: "Ngon xỉu!", bg: C.yellow, pos: "tr" },
   { t: 78.3, d: 6.0, text: "Kỷ niệm khó quên", bg: C.cyan, pos: "tl" },
